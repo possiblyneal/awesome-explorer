@@ -8,18 +8,19 @@ next template update (`/repo-builder`) carry it. This repository's own instructi
 Use these instead of per-language tools. `check` and `fix` run for every language present and report `pass`, `not-applicable`, `unavailable`, or `FAIL`.
 
 - `scripts/check` — the full local gate, a superset of CI except the pull request's changelog check: doctor, structure, then lint, format, type check, test, and build with the script tests beside
-  them, security audit, pre-commit over every file. Prints only the Result table, with the full run in `tmp/check.log`; `--verbose` streams everything; `--fast`, the commit-time gate, leaves `build`
+  them, security audit, pre-commit over every file. Prints the Result table and elapsed wall times, with the full run in `tmp/check.log`; overlapping timings are not additive. `--verbose` streams everything;
+  `--fast`, the commit-time gate, leaves `build`
   to CI and so is no superset of it
 - `scripts/fix` — lint autofix, then formatting
-- `scripts/summarize <command…>` — run a check and print only its Result table, then a verdict line of its exit status and a count per state; read `ci` and other commands through this, since
-  `check` already does
+- `scripts/summarize <command…>` — run a check and print its Result table, any elapsed summary, and a verdict line with its exit status and counts by state; read `ci` and other commands through
+  this, since `check` already does
 - `scripts/run [unit] [--entry <name>] [-- args…]` — start a unit; the unit name is required when `apps/` holds several
 
 `ls scripts/` lists the rest, such as `doctor`, `integration`, and `package`.
 
 ### Layout
 
-`scripts/check` fails on any of these; pre-commit runs `scripts/structure` over the placement rules, and the line and block length of every `CLAUDE.md`, on each commit.
+`scripts/check` fails on any of these; pre-commit runs `scripts/structure` over the placement rules on each commit.
 
 - Root holds only `apps/`, `docs/`, `libs/`, `scripts/`, `tests/`, `tools/`, `deploy/`, `assets/`, `config/`, `examples/`, `vendor/`, `tmp/`, the toolchain folders below, and the dot-folders
   `.claude/`, `.github/`, `.devcontainer/`.
@@ -58,7 +59,7 @@ Every unit has a `.unit.json` at its root, never at a domain's:
 - `ships.kind`: `executable`, `quadlet`, or `none`. `ships.targets` (`linux-amd64`, `macos-arm64`) is required for `executable` and rejected otherwise.
 - Any pairing of `run` and `ships` is valid.
 
-## Purpose
+## Purpose & Tradeoffs
 
 Awesome Explorer: a web app for exploring GitHub awesome lists. It reads a list's README, fetches each linked repository's metrics, and labels its health so the operator can see what is best now, what
 is rising, and what to skip. `sindresorhus/awesome` is the root, discovery searches GitHub for lists the root leaves out, the operator's own stars can be explored the same way, and trending surfaces
@@ -68,7 +69,11 @@ new repositories they have not starred.
 
 Single operator (see `GLOSSARY.md`). One unit, `apps/awesome-explorer`, run longlived on the homelab.
 
-## Local Contracts
+## Child Index
+
+- `apps/awesome-explorer/CLAUDE.md` — the app: server, web UI, shared types, health rules, and GitHub data fetching
+
+## Contracts
 
 - The root `package.json` is an npm workspace over `apps/awesome-explorer`; its scripts delegate to the member, which is what `scripts/check` runs.
 - The root `overrides` pins `minimatch` to `^11.0.1` (GHSA-g3hv-75wg-m249) because eslint and typescript-eslint still ask for `^10`; drop it once they take 11.
@@ -76,14 +81,10 @@ Single operator (see `GLOSSARY.md`). One unit, `apps/awesome-explorer`, run long
 - Runtime data lives in `apps/awesome-explorer/state/` (gitignored SQLite): the GitHub cache plus the operator's trending dismissals and snoozes. Deleting it refetches the cache and forgets every
   dismissal.
 
-## Work Guidance
+## Execution & Escalation
 
 - Domain words (list, entry, index, discovery, health label) are defined in `GLOSSARY.md`; use them.
 
-## Verification
+## Commands & Verification
 
 - `scripts/check` — the full gate, including the unit's typecheck, lint, vitest suite, and vite build.
-
-## Child Index
-
-- `apps/awesome-explorer/CLAUDE.md` — the app: server, web UI, shared types, health rules, and GitHub data fetching
